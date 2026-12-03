@@ -1,28 +1,41 @@
-name: Validate blueprint
+name: Validate
 
 on:
   push:
     branches: [main, dev]
   pull_request:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
 
 jobs:
-  validate:
+  static:
+    name: yamllint + static checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install pyyaml yamllint
+      - run: yamllint -c .yamllint.yml blueprints tests/fixtures .github
+      - run: python scripts/validate_blueprints.py
 
-      - name: yamllint
+  check-config:
+    name: HA check_config (${{ matrix.ha }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Declared minimum (blueprint.homeassistant.min_version) and latest stable
+        ha: ["2026.3.4", "stable"]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build a minimal Home Assistant config
         run: |
-          pipx run yamllint \
-            -d "{extends: relaxed, rules: {line-length: disable, comments: disable, comments-indentation: disable, document-start: disable, trailing-spaces: disable, empty-lines: disable, brackets: disable, key-duplicates: enable, truthy: {allowed-values: ['true', 'false']}}}" \
-            mqtt-connection-state-monitor.yaml
-
-      - name: Home Assistant config check
-        run: |
-          set -euo pipefail
-          mkdir -p ha/blueprints/automation/mqtt
-          cp mqtt-connection-state-monitor.yaml ha/blueprints/automation/mqtt/
-          cp test/automations.yaml ha/automations.yaml
+          mkdir -p ha/blueprints/automation/dabo53ck
+          cp blueprints/automation/dabo53ck/*.yaml ha/blueprints/automation/dabo53ck/
+          cp tests/fixtures/check_config/automations.yaml ha/automations.yaml
           cat > ha/configuration.yaml <<'EOF'
           homeassistant:
             name: CI
@@ -33,7 +46,8 @@ jobs:
             time_zone: UTC
           automation: !include automations.yaml
           EOF
-          # Pin a concrete version for reproducibility; bump as needed.
-          docker run --rm -v "$PWD/ha:/config" \
-            ghcr.io/home-assistant/home-assistant:stable \
-            python -m homeassistant --script check_config -c /config
+      - name: check_config
+        run: >
+          docker run --rm -v "$PWD/ha:/config"
+          ghcr.io/home-assistant/home-assistant:${{ matrix.ha }}
+          python -m homeassistant --script check_config -c /config
