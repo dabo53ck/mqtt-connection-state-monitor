@@ -1,0 +1,82 @@
+name: Bug report
+description: The blueprint does not behave as expected
+labels: ["bug", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Problems with the connection sensors themselves (missing sensors, wrong
+        states) belong to the
+        [MQTT Connection State integration](https://github.com/studioIngrid/mqtt_connection_state/issues).
+        Everything about this blueprint is welcome here.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part is affected?
+      options:
+        - Detection (devices not detected as offline or online, thresholds)
+        - Notifications (text, devices, delivery)
+        - Mass outage (aggregated alert, remediation, recovery)
+        - Custom actions (your own actions on offline or online)
+        - Helper (the input_text that tracks notified devices)
+        - Inputs (import, blueprint settings)
+        - Documentation
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      description: Settings → About, e.g. `2026.11.2`.
+    validations:
+      required: true
+  - type: input
+    id: integration_version
+    attributes:
+      label: MQTT Connection State integration version
+      description: Shown in the Marketplace (HACS).
+    validations:
+      required: true
+  - type: input
+    id: blueprint_version
+    attributes:
+      label: Blueprint version
+      description: Shown in the header of the blueprint description, for example `v0.3.2`.
+    validations:
+      required: true
+  - type: input
+    id: device_count
+    attributes:
+      label: Number of monitored devices
+      description: Roughly how many connection sensors the integration provides.
+  - type: textarea
+    id: trace
+    attributes:
+      label: Automation trace
+      description: >
+        Settings → Automations & Scenes → your automation → ⋮ → Traces. Pick the
+        run in question, open **Download trace** and paste the JSON. Remove
+        device names you do not want to share.
+      render: json
+  - type: textarea
+    id: config
+    attributes:
+      label: Automation configuration
+      description: ⋮ → Edit in YAML. Remove anything private.
+      render: yaml
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues.
+          required: true
+        - label: The input_text helper exists and has a maximum length of 255.

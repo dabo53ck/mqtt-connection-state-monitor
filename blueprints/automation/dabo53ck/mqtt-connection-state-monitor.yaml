@@ -6,71 +6,48 @@ blueprint:
   description: |-
     # MQTT Connection State Monitor
 
-    ![Version](https://img.shields.io/badge/version-0.3.1-blue) &nbsp;&nbsp;&nbsp; [![GitHub](https://img.shields.io/badge/GitHub-Repository-black)](https://github.com/dabo53ck/mqtt-connection-state-monitor) &nbsp;&nbsp;&nbsp; [![Issues](https://img.shields.io/badge/Issues-red)](https://github.com/dabo53ck/mqtt-connection-state-monitor/issues) &nbsp;&nbsp;&nbsp; [![Community](https://img.shields.io/badge/Community-Thread-blue)](https://community.home-assistant.io/t/release-mqtt-connection-state-monitor-for-home-assistant/)
+    ![Version](https://img.shields.io/badge/version-v0.3.2-blue) &nbsp;&nbsp;&nbsp; [![GitHub](https://img.shields.io/badge/GitHub-Repository-black)](https://github.com/dabo53ck/mqtt-connection-state-monitor) &nbsp;&nbsp;&nbsp; [![Issues](https://img.shields.io/badge/Issues-red)](https://github.com/dabo53ck/mqtt-connection-state-monitor/issues)
 
-    Monitor your MQTT-connected devices and receive timely notifications when they go offline. Unlike basic connectivity checks, this blueprint implements **delayed detection** to avoid false alarms from brief connection drops, while maintaining robust duplicate protection so you're not spammed with repeated alerts.
+    Get a notification when an MQTT device stays offline longer than you allow, and again when it comes back. Short drops are ignored, and each outage is reported once. Built on the [MQTT Connection State integration](https://github.com/studioIngrid/mqtt_connection_state) by [@studioIngrid](https://github.com/studioIngrid).
 
-    Built on top of the excellent [MQTT Connection State integration](https://github.com/studioIngrid/mqtt_connection_state) by [@studioIngrid](https://github.com/studioIngrid) – thank you for the great foundation!
-
-    Notifications are sent via the **Home Assistant Companion App** (iOS and Android). For other targets (Alexa, Telegram, SMTP, etc.), use the **Custom Actions** section. Full documentation and action examples are available on [GitHub](https://github.com/dabo53ck/mqtt-connection-state-monitor).
+    Notifications go to the **Home Assistant Companion App** (iOS and Android). For other targets (Alexa, Telegram, SMTP and so on), use the **Custom Actions** section.
 
     <details><summary>Key Features</summary>
 
-    • **Configurable offline threshold** – Choose how long a device must stay offline before triggering (default: 3 hours)
-    • **Battery-device offline threshold** – Optional separate, longer threshold auto-applied to battery-powered Zigbee devices (they check in less often); disabled by default
-    • **Mass outage detection** – When many devices drop together (a Zigbee coordinator / MQTT bridge / hub failure), send one aggregated alert instead of a per-device flood, suppress per-device handling until recovery, run an optional one-time remediation action, and report recovery in two phases so slow battery devices don't cause a second flood; disabled by default
-    • **Duplicate notification protection** – Each device notified only once per offline event
-    • **Tracking-helper overflow warning** – Persistent notification when the 255-character helper limit is hit and devices can no longer be tracked
-    • **Clamped-threshold warning** – Persistent notification when an offline threshold is shorter than the Check Interval and is therefore silently treated as one interval
-    • **Multiple device notifications** – Send alerts to multiple phones/tablets simultaneously
-    • **Platform-aware notifications** – Separate iOS and Android notification options
-    • **Notification timestamp** – Optional time-of-day with seconds on every alert (iOS subtitle / Android subject); 12H or 24H
-    • **Customizable notification text** – Override the offline/online notification title and message with your own templates
-    • **iOS interruption level control** – Configure offline and online alert urgency independently
-    • **iOS notification grouping** – Consolidates alerts into a single grouped notification
-    • **Android high priority delivery** – Ensure offline alerts are delivered immediately
-    • **Android sticky notifications** – Keep offline alerts visible until manually dismissed
-    • **Android notification channels** – Route alerts to a dedicated channel with custom sound and importance
-    • **Flexible notification options** – Enable/disable offline and online notifications independently
-    • **Custom actions support** – Run scripts, webhooks, Telegram/Discord messages alongside or instead of Companion App notifications
-    • **Configurable check interval** – Run the periodic offline scan every 5, 10, 15, or 30 minutes
-    • **Automatic recovery handling** – Tracks when devices come back online and clears from notification queue
-    • **Self-healing tracking list** – The periodic scan clears devices that recovered while their online event was missed (e.g. an HA restart), so future alerts keep working
-    • **Device exclusion list** – Exclude specific entities from monitoring
-    • **Rich context variables** – Pass device details, timestamps, and durations to custom actions
+    • **Configurable offline threshold:** Choose how long a device must stay offline before triggering (default: 3 hours)
+    • **Battery-device offline threshold:** Optional separate, longer threshold auto-applied to battery-powered Zigbee devices (they check in less often); disabled by default
+    • **Mass outage detection:** When many devices drop together (a Zigbee coordinator / MQTT bridge / hub failure), send one aggregated alert instead of a per-device flood, suppress per-device handling until recovery, run an optional one-time remediation action, and report recovery in two phases so slow battery devices don't cause a second flood; disabled by default
+    • **Duplicate notification protection:** Each device notified only once per offline event
+    • **Tracking-helper overflow warning:** Persistent notification when the 255-character helper limit is hit and devices can no longer be tracked
+    • **Clamped-threshold warning:** Persistent notification when an offline threshold is shorter than the Check Interval and is therefore silently treated as one interval
+    • **Multiple device notifications:** Send alerts to multiple phones/tablets simultaneously
+    • **Platform-aware notifications:** Separate iOS and Android notification options
+    • **Notification timestamp:** Optional time-of-day with seconds on every alert (iOS subtitle / Android subject); 12H or 24H
+    • **Customizable notification text:** Override the offline/online notification title and message with your own templates
+    • **iOS interruption level control:** Configure offline and online alert urgency independently
+    • **iOS notification grouping:** Consolidates alerts into a single grouped notification
+    • **Android high priority delivery:** Ensure offline alerts are delivered immediately
+    • **Android sticky notifications:** Keep offline alerts visible until manually dismissed
+    • **Android notification channels:** Route alerts to a dedicated channel with custom sound and importance
+    • **Flexible notification options:** Enable/disable offline and online notifications independently
+    • **Custom actions support:** Run scripts, webhooks, Telegram/Discord messages alongside or instead of Companion App notifications
+    • **Configurable check interval:** Run the periodic offline scan every 5, 10, 15, or 30 minutes
+    • **Automatic recovery handling:** Tracks when devices come back online and clears from notification queue
+    • **Self-healing tracking list:** The periodic scan clears devices that recovered while their online event was missed (e.g. an HA restart), so future alerts keep working
+    • **Device exclusion list:** Exclude specific entities from monitoring
+    • **Rich context variables:** Pass device details, timestamps, and durations to custom actions
     </details>
 
     <details><summary>Requirements</summary>
 
-    • Home Assistant 2026.3.0 or newer (the offline-duration inputs use the hours/minutes duration picker)
-    • [MQTT Connection State integration](https://github.com/studioIngrid/mqtt_connection_state) (installed separately via HACS)
-    • One Input Text helper with maximum length of 255 characters (for tracking notified devices)
+    • Home Assistant 2026.3.0 or newer
+    • [MQTT Connection State integration](https://github.com/studioIngrid/mqtt_connection_state), installed through the Marketplace (HACS)
+    • One Input Text helper with a maximum length of 255 characters (tracks notified devices)
     </details>
 
-    <details><summary>Upgrading from v0.2.0 or earlier</summary>
-
-    **Breaking change:** "Offline Duration" is now an hours/minutes picker instead of a
-    raw minute count. After updating the blueprint, open the automation and re-enter
-    the offline duration (e.g. 3 h 0 min for the old default of 180). Existing
-    automations keep working but will show the threshold as empty until re-saved.
-    </details>
-
-    <details><summary>Known Limitation</summary>
-
-    Due to the 255-character limit of Input Text helpers, approximately **10-15 devices**
-    can be tracked simultaneously depending on the length of device names. Beyond that
-    the helper is truncated and a persistent notification is raised (see *Warn When
-    Tracking Helper Is Full*). Enabling **Mass Outage Detection** removes this ceiling
-    for coordinator/bridge-wide outages, because those are then tracked as a single
-    marker instead of a per-device list. For very large deployments of independent
-    devices, consider splitting into multiple blueprints with separate helpers.
-
-    Additionally, offline detection runs on a periodic polling cycle (**Check Interval**,
-    default 15 minutes), so actual detection may occur up to one interval after the
-    configured threshold is reached.
-    </details>
+    Full documentation: [README](https://github.com/dabo53ck/mqtt-connection-state-monitor#readme)
   domain: automation
-  source_url: https://github.com/dabo53ck/mqtt-connection-state-monitor
+  source_url: https://github.com/dabo53ck/mqtt-connection-state-monitor/blob/main/blueprints/automation/dabo53ck/mqtt-connection-state-monitor.yaml
 
   input:
     notifications:
@@ -324,9 +301,9 @@ blueprint:
         mass_outage_detection:
           name: Enable Mass Outage Detection
           description: >-
-            When many monitored devices go offline together — a Zigbee
+            When many monitored devices go offline together (a Zigbee
             coordinator, MQTT bridge or hub failure rather than genuine
-            per-device outages — send one aggregated alert instead of a
+            per-device outages), send one aggregated alert instead of a
             per-device flood, suppress all per-device offline/online handling
             until recovery, and optionally run a one-time remediation action.
             Requires at least one of Trigger Count, Trigger Fraction or
@@ -366,7 +343,7 @@ blueprint:
             primary "infrastructure recovered" signal, but recovery is only
             declared once they are ALL back 'on' AND the devices are visibly
             reconnecting (at least half of mains devices back, or the offline
-            count down to 80% of its peak) — the bridge entity alone is not
+            count down to 80% of its peak); the bridge entity alone is not
             enough. If the outage re-expands or a bridge entity trips again
             after a declared recovery, the episode reopens (up to twice) and
             re-runs the remediation action. Point these at something that
@@ -473,7 +450,7 @@ blueprint:
           default: >-
             {{ recovered_count }} of {{ monitored_count }} devices are back
             online.{% if still_offline_count %} {{ still_offline_count }} still
-            pending — battery devices may take a while.{% endif %}
+            pending, battery devices may take a while.{% endif %}
           selector:
             text:
               multiline: true
@@ -511,7 +488,7 @@ blueprint:
             How often the periodic offline check runs. A shorter interval detects
             outages sooner; a longer interval evaluates the monitoring templates
             less often, which is lighter on large or constrained instances. This
-            is also the minimum effective offline threshold — an Offline Duration
+            is also the minimum effective offline threshold: an Offline Duration
             (or Battery Device Offline Duration) shorter than one interval is
             treated as one interval.
           default: "15"
@@ -551,7 +528,7 @@ blueprint:
             monitored device that also exposes a battery entity (battery percent
             sensor or Low/OK binary sensor) is auto-detected and uses this threshold
             instead of the one above, because sleepy battery devices check in far
-            less often. Leave at 0 h 0 min to disable — all devices then use the
+            less often. Leave at 0 h 0 min to disable; all devices then use the
             Offline Duration above.
           default:
             hours: 0
@@ -610,7 +587,7 @@ blueprint:
             **maximum length of 255**.
             [Click here to create it](https://my.home-assistant.io/redirect/config_flow_start/?domain=input_text).
             Need help? See the
-            [Setup Instructions](https://github.com/dabo53ck/mqtt-connection-state-monitor#setup-instructions).
+            [Setup](https://github.com/dabo53ck/mqtt-connection-state-monitor#setup).
           selector:
             entity:
               domain: input_text
@@ -743,7 +720,7 @@ action:
       # ============================================================
       # DEVICE BACK ONLINE (event-triggered)
       # Entire sequence (helper update, notification, actions) is
-      # gated behind "device_name in current_notified" — if the
+      # gated behind "device_name in current_notified": if the
       # device was never tracked as offline, nothing fires.
       # While a mass outage episode is active the event branch is a
       # no-op: recovery is handled by the periodic scan so recovery
@@ -883,7 +860,7 @@ action:
                         Check Interval ({{ ci }} min) and is treated as {{ ci }} min.{% endif -%}
                         {%- if battery_threshold_clamped %} Battery Device Offline Duration
                         ({{ (battery_offline_duration_seconds | int(0)) // 60 }} min) is likewise
-                        treated as {{ ci }} min — set it above the Check Interval for the separate
+                        treated as {{ ci }} min; set it above the Check Interval for the separate
                         battery threshold to have any effect.{% endif %}
                 else:
                   - action: persistent_notification.dismiss
@@ -1053,7 +1030,7 @@ action:
                          and off_ct >= (peak_now * 4 // 5) %}
                     {% if (bridge_tripped or outage_reexpanded)
                           and reopen_n < reopen_cap and (nowts - d) < max_secs %}
-                      {# recovery was premature — drop back to the infra-down
+                      {# recovery was premature: drop back to the infra-down
                          phase, re-arm remediation and reminders, bounded to
                          reopen_cap so it cannot ping-pong forever. #}
                       {% set ns.action = 'reopen' %}
@@ -1125,7 +1102,7 @@ action:
                 {% endfor %}
                 {% endif %}
                 {{ ns.items }}
-          # ---- Devices still listed in the helper but now reporting online —
+          # ---- Devices still listed in the helper but now reporting online:
           # ---- their recovery event was missed. Same suppression rules.
           - variables:
               recovered_devices: >-

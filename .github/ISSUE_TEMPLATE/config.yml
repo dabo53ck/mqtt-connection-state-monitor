@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question / discussion
+    url: https://github.com/dabo53ck/mqtt-connection-state-monitor/discussions
+    about: For usage questions and general discussion (not bug reports).
+  - name: MQTT Connection State integration issues
+    url: https://github.com/studioIngrid/mqtt_connection_state/issues
+    about: Missing or wrong connection sensors are a matter for the integration, not this blueprint.

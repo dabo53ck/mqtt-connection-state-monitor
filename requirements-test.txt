@@ -1,0 +1,8 @@
+# Local development only. CI installs its own pins per matrix entry
+# (.github/workflows/tests.yml), including the minimum Home Assistant version.
+# Home Assistant's own test package pins the matching Home Assistant version;
+# the lower bound keeps pip away from unrelated releases from 2020.
+# Home Assistant does not run on native Windows: use Linux, macOS, WSL or a container.
+pytest-homeassistant>=2026.11
+pyyaml
+yamllint

@@ -11,7 +11,7 @@
 - id: mqtt_csm_ci_full
   alias: "[CI] MQTT Connection State Monitor - full inputs / mass detection on"
   use_blueprint:
-    path: mqtt/mqtt-connection-state-monitor.yaml
+    path: dabo53ck/mqtt-connection-state-monitor.yaml
     input:
       notified_helper: input_text.mqtt_csm_ci_notified
       offline_notifications_enabled: true
@@ -56,6 +56,6 @@
 - id: mqtt_csm_ci_minimal
   alias: "[CI] MQTT Connection State Monitor - minimal / mass detection off"
   use_blueprint:
-    path: mqtt/mqtt-connection-state-monitor.yaml
+    path: dabo53ck/mqtt-connection-state-monitor.yaml
     input:
       notified_helper: input_text.mqtt_csm_ci_notified_min

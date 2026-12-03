@@ -1,0 +1,45 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  # Weekly run: catches a new Home Assistant release that breaks the
+  # blueprint even when nothing was pushed (validate.yml does the same).
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+jobs:
+  pytest:
+    name: pytest (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Declared minimum (blueprint.homeassistant.min_version). Below Home
+          # Assistant 2026.11 only the discontinued community test package
+          # covers it; the lower bound stops pip from falling back to a
+          # release from 2021 that breaks. From a 2026.11 minimum on, use
+          #   test_package: "pytest-homeassistant>=2026.11.0,<2026.12.0"
+          - name: "HA 2026.3"
+            python: "3.14"
+            ha_constraint: "homeassistant>=2026.3.0,<2026.4.0"
+            test_package: "pytest-homeassistant-custom-component>=0.13"
+          # Latest stable, with Home Assistant's own test package. It is
+          # released together with every Home Assistant version and pins it
+          # exactly; the lower bound keeps pip away from unrelated releases
+          # from 2020.
+          - name: "HA latest"
+            python: "3.14"
+            ha_constraint: "homeassistant"
+            test_package: "pytest-homeassistant>=2026.11"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      # Never install both test packages: their fixtures overlap.
+      - run: pip install "${{ matrix.ha_constraint }}" "${{ matrix.test_package }}" pyyaml
+      - run: pytest

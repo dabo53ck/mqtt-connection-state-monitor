@@ -1,18 +1,17 @@
 #!/bin/sh
-# Strip AI / assistant attribution from commit messages. See CLAUDE.md.
+# Strip session links and "Generated with" footers from commit messages.
 # Enable once per clone:  git config core.hooksPath .githooks
 #
 # Removes whole lines that are:
-#   - Co-Authored-By: ... <naming an AI: "Claude" or an *@anthropic.com address>
 #   - Claude-Session: ...
-#   - [optional emoji/space] Generated with [Claude Code] ...   (footer)
-# Human Co-Authored-By lines and ordinary prose are left untouched.
+#   - [optional emoji/space] Generated with ...   (footer)
+# Co-Authored-By lines are kept: the maintainer decides per commit.
 
 f="$1"
 [ -f "$f" ] || exit 0
 
 out=$(grep -viE \
-  '^[[:space:]]*co-authored-by:.*(claude|anthropic\.com)|^[[:space:]]*claude-session:|^[^[:alnum:]]*generated with \[claude code\]' \
+  '^[[:space:]]*claude-session:|^[^[:alnum:]]*generated with ' \
   "$f")
 printf '%s\n' "$out" | git stripspace > "$f"
 
