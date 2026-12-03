@@ -12,6 +12,33 @@ BRIDGE = "binary_sensor.zigbee2mqtt_bridge_connection_state"
 OTHER = "binary_sensor.router_connectivity"
 
 
+async def test_renamed_sensor_is_reported_offline(
+    setup_blueprint, fleet: Fleet, calls: Calls
+) -> None:
+    await fleet.add_sensor(RENAMED, "Kitchen Humidity Sensor Connectivity")
+    await setup_blueprint()
+
+    await fleet.offline(RENAMED)
+    await fleet.advance(20)
+
+    assert calls.titles() == ["🔴 Kitchen Humidity Sensor Connectivity offline"]
+    assert fleet.notified() == ["kitchen_humidity_sensor_connectivity"]
+
+
+async def test_renamed_sensor_is_reported_back_online(
+    setup_blueprint, fleet: Fleet, calls: Calls
+) -> None:
+    await fleet.add_sensor(RENAMED, "Kitchen Humidity Sensor Connectivity")
+    await setup_blueprint()
+    await fleet.offline(RENAMED)
+    await fleet.advance(20)
+
+    await fleet.online(RENAMED)
+
+    assert calls.titles()[-1] == "🟢 Kitchen Humidity Sensor Connectivity online"
+    assert fleet.notified() == []
+
+
 async def test_legacy_entity_id_keeps_its_helper_key(
     setup_blueprint, fleet: Fleet, calls: Calls
 ) -> None:

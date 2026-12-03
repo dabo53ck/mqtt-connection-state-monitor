@@ -17,6 +17,17 @@ All notable changes to this project are documented here. The format follows
   the latest release, a weekly CI run, issue forms and the usual repository
   files.
 
+### Fixed
+
+- **Connection sensors with renamed entity IDs are monitored again.** Earlier
+  versions only watched sensors whose entity ID ends in `connection_state`, so
+  sensors renamed to something else (for example after renaming entities to
+  Home Assistant's area and device naming) were skipped without a warning. The
+  blueprint now watches every sensor of the MQTT Connection State integration,
+  whatever its entity ID is. Other sensors ending in `connection_state` (such as
+  a Zigbee2MQTT bridge) stay monitored, and the tracking helper keeps its
+  format.
+
 ## [v0.3.1] - 2026-09-10
 
 ### Added
