@@ -101,3 +101,51 @@ async def test_short_outage_is_not_reported(
     await fleet.advance(20)
 
     assert calls.notify == []
+
+
+async def test_title_names_area_and_device(
+    setup_blueprint, fleet: Fleet, calls: Calls
+) -> None:
+    """Device names without the area must still say where the device is."""
+    await fleet.add_sensor(
+        RENAMED, "Connectivity", device="Humidity Sensor", area="Kitchen"
+    )
+    await setup_blueprint()
+
+    await fleet.offline(RENAMED)
+    await fleet.advance(20)
+    await fleet.online(RENAMED)
+
+    assert calls.titles() == [
+        "🔴 Kitchen Humidity Sensor offline",
+        "🟢 Kitchen Humidity Sensor online",
+    ]
+    assert calls.notify[0].data["message"] == (
+        "Kitchen Humidity Sensor has been offline for 15 minutes."
+    )
+
+
+async def test_area_already_in_device_name_is_not_repeated(
+    setup_blueprint, fleet: Fleet, calls: Calls
+) -> None:
+    await fleet.add_sensor(
+        RENAMED, "Connectivity", device="Humidity Sensor (kitchen)", area="Kitchen"
+    )
+    await setup_blueprint()
+
+    await fleet.offline(RENAMED)
+    await fleet.advance(20)
+
+    assert calls.titles() == ["🔴 Humidity Sensor (kitchen) offline"]
+
+
+async def test_device_without_area_uses_the_device_name(
+    setup_blueprint, fleet: Fleet, calls: Calls
+) -> None:
+    await fleet.add_sensor(RENAMED, "Connectivity", device="Humidity Sensor")
+    await setup_blueprint()
+
+    await fleet.offline(RENAMED)
+    await fleet.advance(20)
+
+    assert calls.titles() == ["🔴 Humidity Sensor offline"]

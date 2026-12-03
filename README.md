@@ -209,13 +209,20 @@ seconds, in the 24-hour (`14:23:15`, default) or 12-hour (`02:23:15 PM`)
 
 Default wording:
 
-- Offline: title `🔴 {{ friendly_name }} offline`, message
-  `{{ friendly_name }} has been offline for {duration} minutes.`
-- Online: title `🟢 {{ friendly_name }} online`, message
-  `{{ friendly_name }} is back online.`
+- Offline: title `🔴 {{ display_name }} offline`, message
+  `{{ display_name }} has been offline for {duration} minutes.`
+- Online: title `🟢 {{ display_name }} online`, message
+  `{{ display_name }} is back online.`
+
+`display_name` is the area followed by the device name, for example
+*Kitchen Humidity Sensor*. If the device name already contains the area, or
+the device has no area, it is the device name alone; a sensor without a device
+uses its entity name. With Home Assistant's area and device naming (2026.11),
+`friendly_name` usually leaves the area out (*Plug Connectivity*), which is
+why the defaults use `display_name`.
 
 Change them with *Offline/Online Notification Title* and *Message* under
-*Notifications*. The fields accept templates with `friendly_name`,
+*Notifications*. The fields accept templates with `display_name`, `friendly_name`,
 `device_name`, `entity_id`, `notification_time` and, for offline only,
 `offline_seconds`.
 
@@ -231,8 +238,9 @@ Variables in *Offline Actions*:
 
 | Variable | Description | Example |
 |---|---|---|
+| `display_name` | Area and device name | `Kitchen Plug` |
 | `device_name` | Entity ID without domain and suffix | `kitchen_plug` |
-| `friendly_name` | Name as shown in Home Assistant | `Kitchen Plug` |
+| `friendly_name` | Entity name as shown in Home Assistant | `Plug Connectivity` |
 | `entity_id` | Full entity ID | `binary_sensor.kitchen_plug_connection_state` |
 | `offline_seconds` | Seconds since the state changed | `10800` |
 | `threshold_seconds` | Threshold used for this device (battery or normal) | `10800` |
@@ -245,8 +253,9 @@ Variables in *Online Actions*:
 
 | Variable | Description | Example |
 |---|---|---|
+| `display_name` | Area and device name | `Kitchen Plug` |
 | `device_name` | Entity ID without domain and suffix | `kitchen_plug` |
-| `friendly_name` | Name as shown in Home Assistant | `Kitchen Plug` |
+| `friendly_name` | Entity name as shown in Home Assistant | `Plug Connectivity` |
 | `entity_id` | Full entity ID | `binary_sensor.kitchen_plug_connection_state` |
 | `online_time` | Time it came back (`YYYY-MM-DD HH:MM:SS`) | `2026-07-20 17:45:30` |
 | `online_timestamp` | Same as ISO timestamp with time zone | `2026-07-20T17:45:30+02:00` |
@@ -258,12 +267,12 @@ Example for Telegram:
 # Offline Actions
 - action: notify.telegram_bot
   data:
-    message: "Device {{ friendly_name }} is offline ({{ offline_seconds }} s)"
+    message: "Device {{ display_name }} is offline ({{ offline_seconds }} s)"
 
 # Online Actions
 - action: notify.telegram_bot
   data:
-    message: "Device {{ friendly_name }} is back online"
+    message: "Device {{ display_name }} is back online"
 ```
 
 ## Troubleshooting

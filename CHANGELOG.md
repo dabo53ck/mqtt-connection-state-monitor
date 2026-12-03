@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- New variable `display_name` (area and device name, for example *Kitchen
+  Humidity Sensor*) for notification templates, custom actions and the mass
+  outage lists.
+
 ### Changed
 
 - **Action needed: the blueprint moved to
@@ -27,6 +33,12 @@ All notable changes to this project are documented here. The format follows
   whatever its entity ID is. Other sensors ending in `connection_state` (such as
   a Zigbee2MQTT bridge) stay monitored, and the tracking helper keeps its
   format.
+- **Notifications say where the device is.** With Home Assistant's area and
+  device naming (2026.11), device names usually leave the area out, so titles
+  read "🔴 Plug Connectivity offline" without saying which room. The default titles and messages and
+  the device lists of mass outage alerts now use `display_name`. Templates you
+  changed yourself keep working; switch `friendly_name` to `display_name` there
+  if you want the same.
 
 ## [v0.3.1] - 2026-09-10
 

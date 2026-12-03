@@ -113,10 +113,11 @@ blueprint:
           name: Offline Notification Title
           description: >-
             Title line for the offline Companion App notification. May contain
-            templates using the context variables friendly_name, device_name,
-            entity_id, offline_seconds and notification_time. Leave as default
-            for the built-in wording.
-          default: "🔴 {{ friendly_name }} offline"
+            templates using the context variables display_name, friendly_name,
+            device_name, entity_id, offline_seconds and notification_time.
+            display_name is the area and device name (for example "Kitchen
+            Humidity Sensor"). Leave as default for the built-in wording.
+          default: "🔴 {{ display_name }} offline"
           selector:
             text: {}
         offline_message:
@@ -125,7 +126,7 @@ blueprint:
             Body text for the offline Companion App notification. Supports the
             same context variables as the title.
           default: >-
-            {{ friendly_name }} has been offline for
+            {{ display_name }} has been offline for
             {{ (offline_seconds / 60) | round(0) }} minutes.
           selector:
             text:
@@ -134,9 +135,9 @@ blueprint:
           name: Online Notification Title
           description: >-
             Title line for the recovery (back online) Companion App
-            notification. May use friendly_name, device_name, entity_id and
-            notification_time.
-          default: "🟢 {{ friendly_name }} online"
+            notification. May use display_name, friendly_name, device_name,
+            entity_id and notification_time.
+          default: "🟢 {{ display_name }} online"
           selector:
             text: {}
         online_message:
@@ -144,7 +145,7 @@ blueprint:
           description: >-
             Body text for the recovery Companion App notification. Supports the
             same context variables as the title.
-          default: "{{ friendly_name }} is back online."
+          default: "{{ display_name }} is back online."
           selector:
             text:
               multiline: true
@@ -258,6 +259,7 @@ blueprint:
           description: >-
             Optional actions executed when a device goes offline.
             Available variables:
+            • display_name (area and device, for example Kitchen Humidity Sensor)
             • device_name
             • friendly_name
             • entity_id
@@ -269,8 +271,8 @@ blueprint:
             • notification_time
 
             Examples:
-            Telegram: Device {{ friendly_name }} is offline.
-            Persistent Notification: {{ friendly_name }} has been offline for {{ offline_seconds }} seconds.
+            Telegram: Device {{ display_name }} is offline.
+            Persistent Notification: {{ display_name }} has been offline for {{ offline_seconds }} seconds.
             Script: Pass {{ entity_id }} to another script.
           default: []
           selector:
@@ -280,6 +282,7 @@ blueprint:
           description: >-
             Optional actions executed when a device comes back online.
             Available variables:
+            • display_name (area and device, for example Kitchen Humidity Sensor)
             • device_name
             • friendly_name
             • entity_id
@@ -288,7 +291,7 @@ blueprint:
             • notification_time
 
             Examples:
-            Telegram: Device {{ friendly_name }} is back online.
+            Telegram: Device {{ display_name }} is back online.
             Script: Pass {{ entity_id }} to another script.
           default: []
           selector:
@@ -784,6 +787,16 @@ action:
                   friendly_name: >-
                     {{ state_attr(trigger.event.data.entity_id, 'friendly_name')
                        | default(device_name | replace('_', ' ') | title, true) }}
+                  # Area plus device name, as on the scan path below.
+                  display_name: >-
+                    {% set eid = trigger.event.data.entity_id %}
+                    {% set dev = device_id(eid) %}
+                    {% set dn = (device_attr(dev, 'name_by_user') or device_attr(dev, 'name'))
+                         if dev else none %}
+                    {% set ar = area_name(eid) %}
+                    {% if dn and ar and (ar | lower) not in (dn | lower) %}{{ ar }} {{ dn }}
+                    {%- elif dn %}{{ dn }}
+                    {%- else %}{{ friendly_name }}{% endif %}
                   online_timestamp: "{{ now() }}"
                   online_time: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
                   notification_time: "{{ now().strftime(timestamp_format) }}"
@@ -936,8 +949,18 @@ action:
                   {% set is_batt = ck.ids | select('in', battery_device_idents) | list | length > 0 %}
                   {% set fname = state_attr(st.entity_id, 'friendly_name')
                        | default(dname | replace('_', ' ') | title, true) %}
+                  {# With Home Assistant's area and device naming (2026.11)
+                     device names leave the area out, so friendly_name says
+                     "Plug Connectivity" but not where. Name the area and the
+                     device instead, unless the device name has the area. #}
+                  {% set dn = (device_attr(cd, 'name_by_user') or device_attr(cd, 'name'))
+                       if cd else none %}
+                  {% set ar = area_name(st.entity_id) %}
+                  {% set disp = (ar ~ ' ' ~ dn) if (dn and ar and (ar | lower) not in (dn | lower))
+                       else (dn or fname) %}
                   {% set ns.items = ns.items + [{
                        'entity_id': st.entity_id, 'device_name': dname, 'friendly_name': fname,
+                       'display_name': disp,
                        'state': st.state, 'offline_seconds': osec, 'lc_ts': lcts, 'is_batt': is_batt}] %}
                 {% endfor %}
                 {{ ns.items }}
@@ -1062,7 +1085,7 @@ action:
                         {% set ns.sentinel = '__mass__:' ~ d ~ ':' ~ inf ~ ':' ~ af ~ ':1:' ~ bfu ~ ':' ~ peak_now ~ ':' ~ reopen_n %}
                         {% if still_mains | length > 0 %}
                           {% set ns.notify = 'followup' %}
-                          {% set ns.still = still_mains | map(attribute='friendly_name') | list %}
+                          {% set ns.still = still_mains | map(attribute='display_name') | list %}
                           {% set ns.still_kind = 'mains' %}
                         {% endif %}
                       {% elif bfu == 0 and (nowts - inf) >= (battery_recovery_grace_seconds | int(3600)) %}
@@ -1070,7 +1093,7 @@ action:
                         {% set ns.sentinel = '__mass__:' ~ d ~ ':' ~ inf ~ ':' ~ af ~ ':' ~ mfu ~ ':1:' ~ peak_now ~ ':' ~ reopen_n %}
                         {% if still_batt | length > 0 %}
                           {% set ns.notify = 'followup' %}
-                          {% set ns.still = still_batt | map(attribute='friendly_name') | list %}
+                          {% set ns.still = still_batt | map(attribute='display_name') | list %}
                           {% set ns.still_kind = 'battery' %}
                         {% endif %}
                       {% elif (nowts - d) >= max_secs
@@ -1091,7 +1114,7 @@ action:
                   'offline_fraction': (frac | round(1)),
                   'trigger_reason': reason,
                   'bridge_entity': (bb.bad[0] if bb.bad | length > 0 else ''),
-                  'affected': (moff | map(attribute='friendly_name') | list)
+                  'affected': (moff | map(attribute='display_name') | list)
                 } }}
           # ---- "Due" devices: offline past their effective threshold and not
           # ---- already notified. Empty while a mass outage suppresses all
@@ -1108,7 +1131,8 @@ action:
                   {% set is_member = mass.suppress_members and mass.infra > 0 and m.lc_ts < mass.infra %}
                   {% if (m.offline_seconds >= eff) and (m.device_name not in current_notified) and (not is_member) %}
                     {% set ns.items = ns.items + [{'entity_id': m.entity_id, 'device_name': m.device_name,
-                         'friendly_name': m.friendly_name, 'offline_seconds': m.offline_seconds,
+                         'friendly_name': m.friendly_name, 'display_name': m.display_name,
+                         'offline_seconds': m.offline_seconds,
                          'threshold_seconds': eff, 'battery_powered': m.is_batt}] %}
                   {% endif %}
                 {% endfor %}
@@ -1124,7 +1148,7 @@ action:
                   {% set is_member = mass.suppress_members and mass.infra > 0 and m.lc_ts < mass.infra %}
                   {% if (m.device_name in current_notified) and (not is_member) %}
                     {% set ns.items = ns.items + [{'entity_id': m.entity_id, 'device_name': m.device_name,
-                         'friendly_name': m.friendly_name}] %}
+                         'friendly_name': m.friendly_name, 'display_name': m.display_name}] %}
                   {% endif %}
                 {% endfor %}
                 {% endif %}
@@ -1241,6 +1265,7 @@ action:
                     entity_id: "{{ repeat.item.entity_id }}"
                     device_name: "{{ repeat.item.device_name }}"
                     friendly_name: "{{ repeat.item.friendly_name }}"
+                    display_name: "{{ repeat.item.display_name }}"
                     offline_seconds: "{{ repeat.item.offline_seconds }}"
                     threshold_seconds: "{{ repeat.item.threshold_seconds }}"
                     battery_powered: "{{ repeat.item.battery_powered }}"
@@ -1283,6 +1308,7 @@ action:
                     entity_id: "{{ repeat.item.entity_id }}"
                     device_name: "{{ repeat.item.device_name }}"
                     friendly_name: "{{ repeat.item.friendly_name }}"
+                    display_name: "{{ repeat.item.display_name }}"
                     online_timestamp: "{{ now() }}"
                     online_time: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
                     notification_time: "{{ now().strftime(timestamp_format) }}"
