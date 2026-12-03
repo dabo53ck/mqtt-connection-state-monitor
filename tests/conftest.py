@@ -15,6 +15,7 @@ from typing import Any
 
 import pytest
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
@@ -81,14 +82,21 @@ class Fleet:
         return self._platform
 
     async def add_sensor(
-        self, entity_id: str, name: str, *, integration: bool = True
+        self,
+        entity_id: str,
+        name: str,
+        *,
+        integration: bool = True,
+        device: str | None = None,
+        area: str | None = None,
     ) -> str:
         """Add a connectivity sensor that is online.
 
         With ``integration`` the sensor belongs to the MQTT Connection State
         integration, under whatever entity ID the user gave it. Without it the
         sensor comes from elsewhere (for example a Zigbee2MQTT bridge) and is
-        only a state.
+        only a state. ``device`` puts the sensor on a device of that name,
+        ``area`` puts that device in an area.
         """
         if integration:
             platform = self._integration_platform()
@@ -106,6 +114,17 @@ class Fleet:
                 [MockEntity(unique_id=object_id, should_poll=False)]
             )
             assert self.hass.states.get(entity_id) is not None
+            if device:
+                area_id = (
+                    ar.async_get(self.hass).async_get_or_create(area).id if area else None
+                )
+                dev = dr.async_get(self.hass).async_get_or_create(
+                    config_entry_id=platform.config_entry.entry_id,
+                    identifiers={(INTEGRATION, object_id)},
+                    name=device,
+                )
+                dr.async_get(self.hass).async_update_device(dev.id, area_id=area_id)
+                er.async_get(self.hass).async_update_entity(entity_id, device_id=dev.id)
         self.hass.states.async_set(
             entity_id, "on", {"device_class": "connectivity", "friendly_name": name}
         )
