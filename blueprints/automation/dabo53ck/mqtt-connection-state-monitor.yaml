@@ -34,6 +34,7 @@ blueprint:
     • **Configurable check interval:** Run the periodic offline scan every 5, 10, 15, or 30 minutes
     • **Automatic recovery handling:** Tracks when devices come back online and clears from notification queue
     • **Self-healing tracking list:** The periodic scan clears devices that recovered while their online event was missed (e.g. an HA restart), so future alerts keep working
+    • **Rename-proof discovery:** Watches every connection sensor of the integration, whatever you renamed its entity ID to
     • **Device exclusion list:** Exclude specific entities from monitoring
     • **Rich context variables:** Pass device details, timestamps, and durations to custom actions
     </details>
@@ -636,6 +637,18 @@ variables:
   notification_devices: !input notification_devices
   notified_helper: !input notified_helper
   exclude_entities: !input exclude_entities
+  # Every connection sensor to watch: all binary sensors of the MQTT Connection
+  # State integration, whatever their entity IDs were renamed to, plus any
+  # sensor whose ID still ends in "connection_state". Earlier versions matched
+  # only that suffix, which also picked up sensors from elsewhere (for example
+  # a Zigbee2MQTT bridge); keep watching those.
+  monitored_entity_ids: >-
+    {{ ((integration_entities('mqtt_connection_state')
+          | select('match', 'binary_sensor\\.') | list)
+        + (states.binary_sensor
+          | selectattr('entity_id', 'search', 'connection_state$')
+          | map(attribute='entity_id') | list))
+       | unique | reject('in', exclude_entities) | list }}
   check_interval_minutes: !input check_interval_minutes
   self_heal_notify: !input self_heal_notify
   offline_duration: !input offline_duration
@@ -904,8 +917,7 @@ action:
                 {% set ns = namespace(items=[]) %}
                 {% set nowts = as_timestamp(now()) | int %}
                 {% for st in states.binary_sensor
-                     | selectattr('entity_id', 'search', 'connection_state$')
-                     | rejectattr('entity_id', 'in', exclude_entities)
+                     | selectattr('entity_id', 'in', monitored_entity_ids)
                      | list %}
                   {% set dname = st.entity_id
                        | replace('binary_sensor.', '')

@@ -21,6 +21,8 @@ ignores short drops and sends one notification per outage to your phones.
 
 - **Delayed offline detection:** a device is reported only after it stayed
   offline longer than *Offline Duration*.
+- **Every sensor of the integration:** connection sensors are found through the
+  integration, whatever you renamed their entity IDs to.
 - **Battery-device threshold:** an optional, longer threshold for
   battery-powered Zigbee devices, detected automatically.
 - **Mass outage detection:** when a coordinator, bridge or hub fails, you get
@@ -117,6 +119,19 @@ Zigbee2MQTT device that owns the battery entity, so the match uses the shared
 Zigbee identifier (IEEE address) as well as the device ID. Device names are
 never used: they are not unique in Home Assistant. Only monitored sensors are
 checked, so other battery devices (phones, a UPS, a vacuum) are never affected.
+
+## Which sensors are monitored
+
+- Every `binary_sensor` of the MQTT Connection State integration, whatever its
+  entity ID is.
+- Every other `binary_sensor` whose entity ID ends in `connection_state` (for
+  example a Zigbee2MQTT bridge sensor). Earlier versions matched only this
+  suffix, and these sensors stay monitored.
+- Minus everything under *Exclude Devices*.
+
+The tracking helper stores each device under its entity ID without
+`binary_sensor.` and without `_connection_state`, so entries written by earlier
+versions keep matching.
 
 ## Mass outage detection
 
@@ -258,7 +273,10 @@ Traces**. It shows which trigger fired and where the run stopped.
 
 - **A device is offline but nothing arrives:** check that its sensor is not
   under *Exclude Devices* and that it has been offline longer than *Offline
-  Duration* plus one *Check Interval*.
+  Duration* plus one *Check Interval*. Up to v0.3.1, sensors whose entity ID
+  no longer ends in `connection_state` (for example after renaming entities to
+  Home Assistant's area and device naming) were silently skipped; update to
+  v0.3.2 or later.
 - **The same device is reported again and again:** the helper is probably full
   (see *Warn When Tracking Helper Is Full*) or shorter than 255 characters.
 - **No online notification after an outage:** the device was not in the
