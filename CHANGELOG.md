@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.3.2] - 2026-12-03
+
 ### Added
 
 - New variable `display_name` (area and device name, for example *Kitchen
