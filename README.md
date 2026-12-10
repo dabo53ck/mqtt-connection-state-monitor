@@ -16,6 +16,7 @@ ignores short drops and sends one notification per outage to your phones.
 >
 > This blueprint was written with [Claude](https://claude.ai) (AI-assisted)
 > and is reviewed and tested by the maintainer on a live Home Assistant instance.
+> See [AI-DECLARATION.md](AI-DECLARATION.md) for details.
 
 ## Features
 
