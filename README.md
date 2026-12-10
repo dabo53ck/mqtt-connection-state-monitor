@@ -142,12 +142,18 @@ about 10 to 15 devices the 255-character helper overflows and alerts repeat.
 
 With *Enable Mass Outage Detection* on, a scan declares a mass outage when:
 
-- at least *Trigger Count* monitored devices are offline, **or**
-- at least *Trigger Fraction (%)* of all monitored devices are offline, **or**
-- one of the *Bridge / Coordinator Entities* you listed is `off` or `unavailable`.
+- at least *Trigger Count* monitored devices went offline, **or**
+- at least *Trigger Fraction (%)* of all monitored devices went offline, **or**
+- one of the *Bridge / Coordinator Entities* you listed has been `off` or
+  `unavailable` for at least one *Check Interval*.
 
 Set at least one of the three, otherwise the feature does nothing. Count and
-fraction must hold for two scans in a row; a bridge entity triggers at once.
+fraction must hold for two scans in a row. A bridge that reconnects within the
+*Check Interval* (a restart of Zigbee2MQTT, for example) is not an outage.
+
+Only devices that went offline within about two *Check Intervals* of the outage
+belong to it. A device that was already offline keeps its normal
+per-device notification and is not listed as "did not recover".
 
 While a mass outage is active:
 

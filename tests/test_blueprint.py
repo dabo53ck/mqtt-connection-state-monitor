@@ -149,3 +149,63 @@ async def test_device_without_area_uses_the_device_name(
     await fleet.advance(20)
 
     assert calls.titles() == ["🔴 Humidity Sensor offline"]
+
+
+MASS_INPUTS = {
+    "mass_outage_detection": True,
+    "bridge_entities": [BRIDGE],
+    "offline_duration": {"hours": 1, "minutes": 0},
+}
+
+
+async def test_brief_bridge_drop_is_not_a_mass_outage(
+    setup_blueprint, fleet: Fleet, calls: Calls
+) -> None:
+    """A bridge that reconnects within seconds, right at a check, is no outage."""
+    await fleet.add_sensor(BRIDGE, "Zigbee2MQTT Bridge", integration=False)
+    await fleet.add_sensor(LEGACY, "Kitchen Plug")
+    await setup_blueprint(**MASS_INPUTS)
+    await fleet.advance(4)
+
+    await fleet.offline(BRIDGE)
+    await fleet.advance(1)
+    await fleet.online(BRIDGE)
+    await fleet.advance(30)
+
+    assert calls.titles() == []
+
+
+async def test_bridge_down_for_a_check_interval_is_a_mass_outage(
+    setup_blueprint, fleet: Fleet, calls: Calls
+) -> None:
+    await fleet.add_sensor(BRIDGE, "Zigbee2MQTT Bridge", integration=False)
+    await fleet.add_sensor(LEGACY, "Kitchen Plug")
+    await setup_blueprint(**MASS_INPUTS)
+
+    await fleet.offline(BRIDGE)
+    await fleet.offline(LEGACY)
+    await fleet.advance(15)
+
+    assert calls.titles() == ["🚨 Mass outage: 2 devices offline"]
+
+
+async def test_device_offline_before_the_outage_is_not_part_of_it(
+    setup_blueprint, fleet: Fleet, calls: Calls
+) -> None:
+    """A device that was already gone keeps its own, normal notification."""
+    await fleet.add_sensor(BRIDGE, "Zigbee2MQTT Bridge", integration=False)
+    await fleet.add_sensor(LEGACY, "Kitchen Plug")
+    await fleet.add_sensor(RENAMED, "Kitchen Humidity Sensor Connectivity")
+    await setup_blueprint(**MASS_INPUTS)
+    await fleet.offline(RENAMED)
+    await fleet.advance(30)
+
+    await fleet.offline(BRIDGE)
+    await fleet.advance(15)
+    await fleet.online(BRIDGE)
+    await fleet.advance(20)
+
+    titles = calls.titles()
+    assert titles[0] == "🚨 Mass outage: 1 devices offline"
+    assert "🔴 Kitchen Humidity Sensor Connectivity offline" in titles
+    assert not any("did not recover" in title for title in titles)
