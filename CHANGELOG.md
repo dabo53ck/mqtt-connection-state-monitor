@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.3.3] - 2026-12-10
+
 ### Fixed
 
 - **A bridge that reconnects within seconds no longer causes a mass outage
