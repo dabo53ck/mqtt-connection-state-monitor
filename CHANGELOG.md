@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **A bridge that reconnects within seconds no longer causes a mass outage
+  alert.** A bridge entity now has to stay `off` or `unavailable` for a whole
+  *Check Interval*. Before, a reconnect that happened to coincide with a check
+  was enough for an outage alert, followed by a recovery and a follow-up
+  message.
+- **Devices that were already offline are no longer counted as part of a mass
+  outage.** Only devices that went offline around the outage count towards
+  *Trigger Count* and *Trigger Fraction* and appear in the alert and the
+  "did not recover" follow-ups. Devices that were gone before keep their normal
+  per-device notification.
+
 ## [v0.3.2] - 2026-12-03
 
 ### Added

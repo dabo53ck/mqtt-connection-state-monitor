@@ -342,10 +342,12 @@ blueprint:
           name: Bridge / Coordinator Entities
           description: >-
             Optional. Connectivity entities for your Zigbee bridge / MQTT broker
-            / hub. If any of these is 'off' or 'unavailable', a mass outage is
-            declared immediately (no two-scan debounce). They are also the
-            primary "infrastructure recovered" signal, but recovery is only
-            declared once they are ALL back 'on' AND the devices are visibly
+            / hub. If any of these has been 'off' or 'unavailable' for at
+            least one Check Interval, a mass outage is declared without waiting
+            for the device count; a bridge that reconnects sooner is ignored.
+            They are also the primary "infrastructure recovered" signal, but
+            recovery is only declared once they are ALL back 'on' AND the
+            devices are visibly
             reconnecting (at least half of mains devices back, or the offline
             count down to 80% of its peak); the bridge entity alone is not
             enough. If the outage re-expands or a bridge entity trips again
@@ -971,17 +973,35 @@ action:
               mass: >-
                 {% set nowts = as_timestamp(now()) | int %}
                 {% set ci = check_interval_seconds | int(900) %}
-                {% set moff = monitored | selectattr('state', 'eq', 'off') | list %}
+                {# Only devices that went offline around the outage belong to it.
+                   Devices that were already gone keep their own, normal
+                   notification instead of inflating the count or showing up as
+                   "did not recover". Two check intervals cover the time a
+                   bridge or a count needs to be confirmed. #}
+                {% set onset_win = 2 * ci + 60 %}
+                {% set moff_all = monitored | selectattr('state', 'eq', 'off') | list %}
+                {% if mass_state.phase == 'active' %}
+                  {% set moff = moff_all
+                       | selectattr('lc_ts', 'ge', mass_state.detected - onset_win) | list %}
+                {% else %}
+                  {% set moff = moff_all | selectattr('offline_seconds', 'le', onset_win) | list %}
+                {% endif %}
                 {% set mon_ct = monitored | length %}
                 {% set off_ct = moff | length %}
                 {% set mains = monitored | rejectattr('is_batt') | list %}
                 {% set mains_ct = mains | length %}
-                {% set mains_on = mains | selectattr('state', 'eq', 'on') | list | length %}
+                {% set mains_on = mains_ct - (moff | rejectattr('is_batt') | list | length) %}
                 {% set frac = (100.0 * off_ct / mon_ct) if mon_ct > 0 else 0 %}
                 {% set be = bridge_entities | default([]) %}
                 {% set bb = namespace(bad=[], all_on=true) %}
                 {% for e in be %}
-                  {% if states(e) in ['off', 'unavailable'] %}{% set bb.bad = bb.bad + [e] %}{% endif %}
+                  {# A bridge counts once it has stayed down for a whole check
+                     interval, so a reconnect of a few seconds that happens to
+                     coincide with a check is not an outage. #}
+                  {% if states(e) in ['off', 'unavailable']
+                        and (nowts - (as_timestamp(states[e].last_changed, 0) | int)) >= ci %}
+                    {% set bb.bad = bb.bad + [e] %}
+                  {% endif %}
                   {% if states(e) != 'on' %}{% set bb.all_on = false %}{% endif %}
                 {% endfor %}
                 {% set bridge_tripped = (be | length > 0) and (bb.bad | length > 0) %}
@@ -1076,8 +1096,7 @@ action:
                     {% else %}
                       {% set ns.infra = inf %}
                       {% set ns.suppress_members = true %}
-                      {% set still = monitored | selectattr('state', 'eq', 'off')
-                           | selectattr('lc_ts', 'lt', inf) | list %}
+                      {% set still = moff | selectattr('lc_ts', 'lt', inf) | list %}
                       {% set still_mains = still | rejectattr('is_batt') | list %}
                       {% set still_batt = still | selectattr('is_batt') | list %}
                       {% if mfu == 0 and (nowts - inf) >= (2 * ci) %}
@@ -1110,7 +1129,9 @@ action:
                   'suppress_all': ns.suppress_all, 'suppress_members': ns.suppress_members,
                   'detected': ns.detected, 'infra': ns.infra,
                   'still_devices': ns.still, 'still_kind': ns.still_kind,
-                  'offline_count': off_ct, 'monitored_count': mon_ct,
+                  'offline_count': off_ct, 'total_offline': moff_all | length,
+                  'monitored_count': mon_ct,
+                  'onset': (ns.detected - onset_win) if ns.detected else 0,
                   'offline_fraction': (frac | round(1)),
                   'trigger_reason': reason,
                   'bridge_entity': (bb.bad[0] if bb.bad | length > 0 else ''),
@@ -1128,7 +1149,8 @@ action:
                   {% set eff = battery_threshold_seconds | int(0)
                        if (m.is_batt and (battery_threshold_seconds | int(0)) > 0)
                        else threshold_seconds | int(0) %}
-                  {% set is_member = mass.suppress_members and mass.infra > 0 and m.lc_ts < mass.infra %}
+                  {% set is_member = mass.suppress_members and mass.infra > 0
+                       and mass.onset <= m.lc_ts < mass.infra %}
                   {% if (m.offline_seconds >= eff) and (m.device_name not in current_notified) and (not is_member) %}
                     {% set ns.items = ns.items + [{'entity_id': m.entity_id, 'device_name': m.device_name,
                          'friendly_name': m.friendly_name, 'display_name': m.display_name,
@@ -1145,7 +1167,8 @@ action:
                 {% set ns = namespace(items=[]) %}
                 {% if not mass.suppress_all %}
                 {% for m in monitored | selectattr('state', 'eq', 'on') | list %}
-                  {% set is_member = mass.suppress_members and mass.infra > 0 and m.lc_ts < mass.infra %}
+                  {% set is_member = mass.suppress_members and mass.infra > 0
+                       and mass.onset <= m.lc_ts < mass.infra %}
                   {% if (m.device_name in current_notified) and (not is_member) %}
                     {% set ns.items = ns.items + [{'entity_id': m.entity_id, 'device_name': m.device_name,
                          'friendly_name': m.friendly_name, 'display_name': m.display_name}] %}
@@ -1212,7 +1235,7 @@ action:
                 sequence:
                   - variables:
                       monitored_count: "{{ mass.monitored_count }}"
-                      recovered_count: "{{ mass.monitored_count - mass.offline_count }}"
+                      recovered_count: "{{ mass.monitored_count - mass.total_offline }}"
                       still_offline_count: "{{ mass.offline_count }}"
                       outage_started: "{{ mass.detected | timestamp_local if mass.detected else '' }}"
                       outage_duration: "{{ (mass.infra - mass.detected) if (mass.infra and mass.detected) else 0 }}"
